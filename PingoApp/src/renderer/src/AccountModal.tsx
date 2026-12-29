@@ -40,7 +40,7 @@ export function AccountModal({ account, folder, message, onChange, onSync, onClo
     })
   }
   const field = (key: keyof typeof form, label: string, type = 'text') => (
-    <label>{label}<input required type={type} value={form[key]} minLength={key === 'password' && mode === 'register' ? 10 : undefined}
+    <label>{label}<input required type={type} value={form[key]} aria-describedby={key === 'server' ? 'server-help' : undefined} minLength={key === 'password' && mode === 'register' ? 10 : undefined}
       onChange={(e) => setForm({ ...form, [key]: e.target.value })} /></label>
   )
   return (
@@ -52,6 +52,7 @@ export function AccountModal({ account, folder, message, onChange, onSync, onClo
             <button type="button" className={mode === 'register' ? 'active' : 'ghost'} onClick={() => setMode('register')}>Kayıt ol</button>
           </div>
           {field('server', 'Sunucu')}
+          <p className="hint field-help" id="server-help">Hesabının ve eşitlenen isteklerinin saklandığı PingoApi adresi. API bu bilgisayarda çalışıyorsa değiştirme. Test edeceğin API’nin adresi değildir.</p>
           {mode === 'register' && field('name', 'Adın')}
           {field('email', 'E-posta', 'email')}
           {field('password', mode === 'register' ? 'Parola (en az 10 karakter)' : 'Parola', 'password')}

@@ -285,7 +285,7 @@ export function App() {
       <main>
         <header>
           <div className="modes">
-            <button className={mode === 'http' ? 'active' : 'ghost'} onClick={() => setMode('http')}>HTTP</button>
+            <button className={mode === 'http' ? 'active' : 'ghost'} onClick={() => setMode('http')}>HTTP / HTTPS</button>
             <button className={mode === 'realtime' ? 'active' : 'ghost'} onClick={() => setMode('realtime')}>Gerçek zamanlı</button>
           </div>
           <span className="spacer" />

@@ -53,3 +53,4 @@ h2 { margin:0 0 14px; font-size:16px } form label { display:grid; gap:4px; margi
 dialog:has(.conflict) { width:860px; max-width:92vw } .conflict { display:grid; grid-template-columns:1fr 1fr; gap:12px } .conflict > div { display:flex; flex-direction:column; gap:6px; min-width:0 } .conflict small { color:var(--muted) }
 .conflict pre { height:300px; overflow:auto; background:#101217; border:1px solid var(--line); border-radius:6px; padding:8px }
 .conflict .diff { background:#5a4514; color:#ffe1a3 }
+.field-help { margin:-6px 0 12px; font-size:12px }
