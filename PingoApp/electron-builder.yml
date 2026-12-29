@@ -1,0 +1,16 @@
+appId: com.pingo.app
+productName: Pingo
+files:
+  - out/**
+  - package.json
+directories:
+  buildResources: build
+  output: dist
+mac:
+  target: dmg
+  category: public.app-category.developer-tools
+win:
+  target: nsis
+linux:
+  target: AppImage
+  category: Development

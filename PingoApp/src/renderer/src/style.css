@@ -1,0 +1,51 @@
+:root { color-scheme: dark; --bg:#14161b; --panel:#1b1e25; --line:#2c313c; --text:#e4e7ed; --muted:#98a1b2; --accent:#3d7eff; --red:#ff7b7b; --green:#5fd38d; --amber:#f2b85c; --mono: ui-monospace, Menlo, Consolas, monospace }
+* { box-sizing: border-box }
+body { margin:0; background:var(--bg); color:var(--text); font:13px/1.45 system-ui, sans-serif }
+button, input, select, textarea { font:inherit; color:inherit; background:#232731; border:1px solid var(--line); border-radius:6px; padding:6px 10px }
+input, textarea { background:#101217; min-width:0 }
+button { cursor:pointer; white-space:nowrap } button:hover { border-color:#4a5263 } button:disabled { opacity:.3; cursor:default }
+:focus-visible { outline:2px solid var(--accent); outline-offset:-1px }
+button.primary { background:#2b66e0; border-color:#2b66e0; color:#fff } button.ghost { background:none; border-color:transparent; color:var(--muted) }
+.danger { color:var(--red) !important }
+.app { display:grid; grid-template-columns:270px minmax(0,1fr); height:100vh }
+aside { display:flex; flex-direction:column; min-height:0; background:var(--panel); border-right:1px solid var(--line) }
+.brand, header, .urlbar, .folder, .row { display:flex; gap:8px; align-items:center }
+.brand { justify-content:space-between; padding:12px } .brand strong { font-size:16px }
+.folder { padding:8px 12px; border-top:1px solid var(--line) } .folder span { flex:1; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; color:var(--muted) }
+.scroll { flex:1; overflow:auto; min-height:0; padding:10px 12px }
+.bar { display:flex; gap:12px; align-items:center; padding:0 12px; border-bottom:1px solid var(--line); min-height:36px }
+.tab { background:none; border:0; border-bottom:2px solid transparent; border-radius:0; color:var(--muted); padding:8px 2px } .tab.active { color:var(--text); border-color:var(--accent) }
+.spacer { flex:1 }
+summary { color:var(--muted); padding:4px 0; cursor:pointer }
+.item { display:flex; border-radius:6px } .item:hover, .item.active { background:#272c37 }
+.open { flex:1; min-width:0; display:flex; gap:8px; align-items:center; background:none; border:0; text-align:left } .open span { flex:1; overflow:hidden; text-overflow:ellipsis } .open b { font-size:10px; min-width:44px }
+main { display:flex; flex-direction:column; min-width:0; min-height:0 }
+header { padding:10px 14px } .title { font-weight:600; overflow:hidden; text-overflow:ellipsis; white-space:nowrap }
+.urlbar { padding:0 14px 12px } .urlbar input { flex:1; font-family:var(--mono) } .urlbar select { font-weight:700 }
+.editor, .response { flex:1; min-height:0; display:flex; flex-direction:column; border-top:1px solid var(--line) } .response { flex:1.4 }
+.response.empty { align-items:center; justify-content:center; color:var(--muted) }
+.kv-row { display:grid; grid-template-columns:20px 1fr 1.6fr 32px; gap:6px; margin-bottom:6px; align-items:center } .kv-row.off input { opacity:.5 } .kv-row input { font-family:var(--mono) }
+.body { display:flex; flex-direction:column; gap:8px; height:100% } textarea { flex:1; min-height:80px; resize:none; font-family:var(--mono) }
+pre { margin:0; font:12px/1.55 var(--mono); white-space:pre-wrap; overflow-wrap:anywhere; user-select:text }
+table { border-collapse:collapse; font-family:var(--mono); font-size:12px } th, td { text-align:left; vertical-align:top; padding:4px 12px 4px 0; overflow-wrap:anywhere } th { color:var(--muted); font-weight:400 }
+.t-key { color:#82b1ff } .t-string { color:#9bd88f } .t-number { color:var(--amber) } .t-literal { color:#d59bf0 }
+.status { font-weight:700 } .s2, .m-GET { color:var(--green) } .s3, .m-PUT, .m-PATCH { color:#7fb2ff } .s4, .m-POST { color:var(--amber) } .s5, .m-DELETE { color:var(--red) }
+.hint { color:var(--muted) } .warn { color:var(--amber); margin:6px 12px } .error { color:var(--red); margin:8px 14px }
+dialog { color:var(--text); background:var(--panel); border:1px solid var(--line); border-radius:10px; padding:18px; width:420px } dialog:has(.env) { width:760px; max-width:90vw } dialog::backdrop { background:#0009 }
+h2 { margin:0 0 14px; font-size:16px } form label { display:grid; gap:4px; margin-bottom:12px } .actions { display:flex; justify-content:flex-end; gap:8px; margin-top:16px }
+.env { display:grid; grid-template-columns:150px 1fr; gap:16px } .env-list { display:flex; flex-direction:column; gap:4px } .env-list button { text-align:left; overflow:hidden; text-overflow:ellipsis } .env-list .active { background:#2b3447 } .env-body .row { margin-bottom:8px } .env-body .row input:not([type=checkbox]) { flex:1 }
+[hidden] { display:none !important }
+.http, .realtime { flex:1; min-height:0; display:flex; flex-direction:column }
+.modes { display:flex; gap:4px } .modes .active { background:#2b3447 }
+.code { flex:1; min-height:90px; border:1px solid var(--line); border-radius:6px; overflow:hidden } .code .cm-editor { height:100% } .code .cm-scroller { font-family:var(--mono) }
+.auth { display:grid; gap:10px; max-width:520px } .auth label, .fields label { display:grid; gap:4px; color:var(--muted) } .fields label { flex:1 } .auth .warn { margin:0 }
+.curl { width:100%; height:160px }
+.event { display:flex; gap:10px; padding:4px 0; border-bottom:1px solid #20242d } .event time { color:var(--muted); font-size:11px } .event pre { flex:1; min-width:0 }
+.e-in b, .rt-connected { color:var(--green) } .e-out b { color:#7fb2ff } .e-error pre, .e-error b { color:var(--red) } .e-status pre, .e-info pre { color:var(--muted) } .rt-connecting { color:var(--amber) }
+.tabs { display:flex; align-items:stretch; overflow-x:auto; flex:none; margin-bottom:12px; border-block:1px solid var(--line); background:var(--panel) } .tabs::-webkit-scrollbar { height:0 }
+.req-tab { display:flex; align-items:center; flex:0 0 auto; max-width:230px; border-right:1px solid var(--line); border-top:2px solid transparent } .req-tab.active { background:var(--bg); border-top-color:var(--accent) }
+.req-tab .open { padding:7px 0 7px 12px } .req-tab .open b { min-width:0 } .req-tab .open span { white-space:nowrap } .req-tab .open i { font-style:normal; color:var(--amber) } .req-tab:not(.active) span { color:var(--muted) }
+.files .kv-row { grid-template-columns:20px 1fr 90px 1.6fr 32px } .file { overflow:hidden; text-overflow:ellipsis; text-align:left }
+.gql { flex:1; min-height:110px; display:grid; grid-template-columns:1.6fr 1fr; gap:8px } .gql > .code { min-height:0 } .gql-vars { display:flex; flex-direction:column; gap:4px; min-height:0 } .gql-vars small { color:var(--muted) } .gql-vars .code { min-height:0 }
+.row .warn { margin:0 } input[aria-label="Operasyon adı"] { width:250px }
+.fields .check { flex:none; display:flex; align-items:center; align-self:end; padding-bottom:7px }
