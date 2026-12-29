@@ -1,0 +1,34 @@
+{
+  "version": "0.2.0",
+  "configurations": [
+    {
+      "name": "PingoApi",
+      "type": "node",
+      "request": "launch",
+      "cwd": "${workspaceFolder}/PingoApi",
+      "program": "${workspaceFolder}/PingoApi/src/server.ts",
+      "envFile": "${workspaceFolder}/PingoApi/.env",
+      "console": "integratedTerminal",
+      "skipFiles": ["<node_internals>/**"]
+    },
+    {
+      "name": "PingoApp",
+      "type": "node",
+      "request": "launch",
+      "cwd": "${workspaceFolder}/PingoApp",
+      "runtimeExecutable": "${workspaceFolder}/PingoApp/node_modules/.bin/electron-vite",
+      "windows": { "runtimeExecutable": "${workspaceFolder}/PingoApp/node_modules/.bin/electron-vite.cmd" },
+      "runtimeArgs": ["dev", "--sourcemap"],
+      "console": "integratedTerminal",
+      "skipFiles": ["<node_internals>/**"]
+    }
+  ],
+  "compounds": [
+    {
+      "name": "Pingo (App + API)",
+      "configurations": ["PingoApi", "PingoApp"],
+      "stopAll": true,
+      "presentation": { "order": 1 }
+    }
+  ]
+}

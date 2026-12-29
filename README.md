@@ -58,6 +58,8 @@ npm install
 npm run dev
 ```
 
+VS Code'da `Pingo` klasörünü açıp F5'e basmak uygulamayı ve API'yi birlikte başlatır (**Pingo (App + API)**). İki klasörde de `npm install` yapılmış, `PingoApi/.env` hazır ve PostgreSQL açık olmalı.
+
 Eşitlemeyi de denemek için [PingoApi kurulumuna](PingoApi/README.md) bak. Uygulama macOS'ta (Apple Silicon) denendi; Windows ve Linux paket ayarları var ama denenmedi.
 
 ## Güvenlik kararları
