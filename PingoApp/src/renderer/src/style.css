@@ -49,3 +49,7 @@ h2 { margin:0 0 14px; font-size:16px } form label { display:grid; gap:4px; margi
 .gql { flex:1; min-height:110px; display:grid; grid-template-columns:1.6fr 1fr; gap:8px } .gql > .code { min-height:0 } .gql-vars { display:flex; flex-direction:column; gap:4px; min-height:0 } .gql-vars small { color:var(--muted) } .gql-vars .code { min-height:0 }
 .row .warn { margin:0 } input[aria-label="Operasyon adı"] { width:250px }
 .fields .check { flex:none; display:flex; align-items:center; align-self:end; padding-bottom:7px }
+.info { color:var(--green); margin:8px 14px } form .modes { margin-bottom:12px } dialog .error { margin:8px 0 }
+dialog:has(.conflict) { width:860px; max-width:92vw } .conflict { display:grid; grid-template-columns:1fr 1fr; gap:12px } .conflict > div { display:flex; flex-direction:column; gap:6px; min-width:0 } .conflict small { color:var(--muted) }
+.conflict pre { height:300px; overflow:auto; background:#101217; border:1px solid var(--line); border-radius:6px; padding:8px }
+.conflict .diff { background:#5a4514; color:#ffe1a3 }

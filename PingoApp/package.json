@@ -13,7 +13,8 @@
     "typecheck": "tsc --noEmit",
     "test": "vitest run",
     "test:e2e": "electron-vite build && node tests/e2e.mjs",
-    "dist": "npm run build && electron-builder --publish never"
+    "dist": "npm run build && electron-builder --publish never",
+    "test:cloud": "node --env-file=../PingoApi/.env node_modules/vitest/vitest.mjs run tests/cloud.test.ts && node --env-file=../PingoApi/.env tests/e2e-cloud.mjs"
   },
   "dependencies": {
     "@microsoft/signalr": "^11.0.0",

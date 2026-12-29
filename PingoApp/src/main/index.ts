@@ -4,9 +4,10 @@ import { app, BrowserWindow, dialog, ipcMain, safeStorage, shell } from 'electro
 import { normalizeRequest, resolveVariables } from '../shared/core'
 import type { PingoApi } from '../shared/types'
 import { sendRequest } from './http'
+import { Cloud } from './cloud'
 import { installMenu } from './menu'
 import { Realtime } from './realtime'
-import { Storage } from './storage'
+import { Storage, type Cipher } from './storage'
 
 // Testlerin gerçek kullanıcı verisine dokunmaması için.
 if (process.env.PINGO_USER_DATA) app.setPath('userData', process.env.PINGO_USER_DATA)
@@ -45,7 +46,7 @@ function createWindow() {
   else win.loadFile(path.join(import.meta.dirname, '../renderer/index.html'))
 }
 
-function registerIpc(storage: Storage) {
+function registerIpc(storage: Storage, cloud: Cloud) {
   const api: PingoApi = {
     loadWorkspace: () => storage.loadWorkspace(),
     async pickFile() {
@@ -91,7 +92,15 @@ function registerIpc(storage: Storage) {
       if (missing.length) throw new Error(`Tanımsız değişken: ${missing.join(', ')}`)
       return realtime.send(value, method, ack)
     },
-    realtimeDisconnect: () => realtime.disconnect()
+    realtimeDisconnect: () => realtime.disconnect(),
+    account: () => cloud.account(),
+    signIn: (server, email, password, name) => cloud.signIn(server, email, password, name),
+    signOut: () => cloud.signOut(),
+    remoteWorkspaces: () => cloud.workspaces(),
+    linkWorkspace: (id, name) => cloud.linkWorkspace(id, name),
+    unlinkWorkspace: () => cloud.unlinkWorkspace(),
+    sync: (confirmDeletes) => cloud.sync(confirmDeletes),
+    resolveConflict: (file, keep) => cloud.resolveConflict(file, keep)
   }
   for (const [name, fn] of Object.entries(api)) {
     ipcMain.handle(name, (event, ...args) => {
@@ -105,10 +114,13 @@ app.whenReady().then(() => {
   const requireEncryption = () => {
     if (!safeStorage.isEncryptionAvailable()) throw new Error('Bu sistemde şifreli saklama kullanılamıyor')
   }
-  registerIpc(new Storage(app.getPath('userData'), {
+  const cipher: Cipher = {
     encrypt: (s) => { requireEncryption(); return safeStorage.encryptString(s).toString('base64') },
     decrypt: (s) => { requireEncryption(); return safeStorage.decryptString(Buffer.from(s, 'base64')) }
-  }, (file) => shell.trashItem(file)))
+  }
+  const dataDir = app.getPath('userData')
+  const storage = new Storage(dataDir, cipher, (file) => shell.trashItem(file))
+  registerIpc(storage, new Cloud(dataDir, cipher, storage))
   installMenu((command) => win?.webContents.send('menu', command))
   createWindow()
   app.on('activate', () => { if (!win) createWindow() })

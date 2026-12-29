@@ -1,6 +1,6 @@
-# Pingo
+# PingoApp
 
-Git dostu masaüstü API test aracı (Electron, React, TypeScript).
+Pingo'nun masaüstü uygulaması (Electron, React, TypeScript). Projenin tanıtımı [ana README](../README.md)'de.
 
 ```bash
 npm install
@@ -9,6 +9,7 @@ npm run build      # tip denetimi + derleme
 npm start          # derlenmiş uygulamayı aç
 npm test           # birim testleri
 npm run test:e2e   # uygulamayı açıp ana akışı dener (panoyu değiştirir)
+npm run test:cloud # iki uygulamayı PingoApi üzerinden eşitler
 npm run dist       # kurulum dosyası üretir (dist/)
 ```
 
@@ -36,6 +37,13 @@ npm run dist       # kurulum dosyası üretir (dist/)
 
 - Body → **GraphQL**: sorgu ve değişkenler ayrı editörlerdedir. **Şemayı al** otomatik tamamlamayı açar (sunucuda introspection açık olmalı).
 - Yanıt `text/event-stream` ise olaylar geldikçe listelenir (son 1000). **Durdur** ile kapatılır; kopunca kendiliğinden yeniden bağlanmaz.
+
+## Hesap ve eşitleme (isteğe bağlı)
+
+- **Hesap** düğmesinden [PingoApi](../PingoApi) sunucusuna giriş yapılır, açık klasör bir koleksiyona bağlanır. **Eşitle** elle çalıştırılır.
+- İki cihazda da değişen istekler sorulur; hiçbiri sessizce ezilmez.
+- Gizli değişkenlerin değeri gönderilmez, her bilgisayarda ayrıca girilir. İsteğe doğrudan yazılan token'lar gönderilir.
+- `npm run test:cloud`: gerçek API ve PostgreSQL ile iki cihazlı test (PingoApi kurulu ve `.env` dosyası hazır olmalı).
 
 ## Bağlantılar
 

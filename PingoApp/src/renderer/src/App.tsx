@@ -3,11 +3,13 @@ import { useEffect, useRef, useState } from 'react'
 import { isCurl, parseCurl, toCurl } from '../../shared/curl'
 import { emptyRequest, paramsFromUrl, prettyJson, resolveVariables, urlWithParams } from '../../shared/core'
 import {
-  METHODS, type ApiRequest, type BodyType, type EnvState, type HistoryEntry, type MenuCommand, type Method,
-  type SavedRequest, type SendResult, type Workspace
+  METHODS, type AccountState, type ApiRequest, type BodyType, type EnvState, type HistoryEntry, type MenuCommand, type Method,
+  type SavedRequest, type SendResult, type SyncConflict, type Workspace
 } from '../../shared/types'
+import { AccountModal } from './AccountModal'
 import { AuthEditor } from './AuthEditor'
 import { CodeEditor } from './CodeEditor'
+import { ConflictModal } from './ConflictModal'
 import { EnvModal } from './EnvModal'
 import { GraphqlEditor } from './GraphqlEditor'
 import { KeyValueTable } from './KeyValueTable'
@@ -17,7 +19,7 @@ import { ResponsePanel } from './ResponsePanel'
 import { STREAM_LIMIT, type StreamState } from './StreamPanel'
 import { TabStrip, tabTitle } from './TabStrip'
 
-type Dialog = { type: 'save' } | { type: 'env' } | { type: 'curl' } | { type: 'delete'; item: SavedRequest } | { type: 'close'; tab: Tab } | null
+type Dialog = { type: 'save' } | { type: 'env' } | { type: 'curl' } | { type: 'account' } | { type: 'conflicts'; items: SyncConflict[] } | { type: 'sync-deletes'; count: number } | { type: 'delete'; item: SavedRequest } | { type: 'close'; tab: Tab } | null
 
 type Section = 'params' | 'auth' | 'headers' | 'body'
 interface Tab {
@@ -57,17 +59,21 @@ export function App() {
   const [curl, setCurl] = useState('')
   const [copied, setCopied] = useState(false)
   const [draft, setDraft] = useState({ name: '', folder: '' })
+  const [account, setAccount] = useState<AccountState | null>(null)
+  const [syncing, setSyncing] = useState(false)
+  const [info, setInfo] = useState('')
   const [notice, setNotice] = useState('')
   const current = tabs.find((t) => t.id === activeId) ?? tabs[0]
   const { req, saved, section, result, stream, busy } = current
 
   const guard = async (fn: () => Promise<void>) => {
-    setNotice('')
+    setNotice(''); setInfo('')
     try { await fn() } catch (e) { setNotice(message(e)) }
   }
   const reload = async () => {
     setWorkspace(await window.pingo.loadWorkspace())
     setEnvs(await window.pingo.loadEnvs())
+    setAccount(await window.pingo.account())
   }
   useEffect(() => {
     guard(reload)
@@ -134,6 +140,34 @@ export function App() {
     patch(tabId, () => ({ saved: s, req: s.request, dirty: false }))
     setDialog(null)
     setWorkspace(await window.pingo.loadWorkspace())
+  })
+  const sync = (confirmDeletes = false) => guard(async () => {
+    setDialog(null)
+    // Kaydedilmemiş düzenleme, gelen sürümün üstüne habersizce yazılmasın.
+    if (tabs.some((t) => t.saved && t.dirty)) throw new Error('Eşitlemeden önce değiştirdiğin kayıtlı sekmeleri kaydet veya kapat.')
+    setSyncing(true)
+    try {
+      const r = await window.pingo.sync(confirmDeletes)
+      if (r.confirmDeletes) return setDialog({ type: 'sync-deletes', count: r.confirmDeletes })
+      await reload()
+      const fresh = await window.pingo.loadWorkspace()
+      setTabs((list) => list.map((t) => {
+        if (!t.saved || t.dirty) return t
+        const now = fresh.requests.find((x) => x.path === t.saved!.path)
+        // Başka cihazda silinen istek, açık sekmede kaydedilmemiş olarak kalır.
+        return now ? { ...t, saved: now, req: now.request } : { ...t, saved: null, dirty: true }
+      }))
+      if (r.conflicts.length) setDialog({ type: 'conflicts', items: r.conflicts })
+      else setInfo(r.pulled || r.pushed ? `Eşitlendi: ${r.pulled} alındı, ${r.pushed} gönderildi.` : 'Her şey güncel.')
+    } finally {
+      setSyncing(false)
+      setAccount(await window.pingo.account())
+    }
+  })
+  const resolveConflicts = (items: SyncConflict[], keep: ('local' | 'remote')[]) => guard(async () => {
+    setDialog(null)
+    for (const [i, c] of items.entries()) await window.pingo.resolveConflict(c.path, keep[i])
+    await sync()
   })
   const importCurl = (command: string) => guard(async () => {
     const { request, warnings } = parseCurl(command)
@@ -261,8 +295,11 @@ export function App() {
             {envs.environments.map((e) => <option key={e.id} value={e.id}>{e.name}</option>)}
           </select>
           <button onClick={() => setDialog({ type: 'env' })}>Ortamlar</button>
+          {account?.link && <button disabled={syncing} onClick={() => sync()}>{syncing ? 'Eşitleniyor…' : 'Eşitle'}</button>}
+          <button disabled={!account} onClick={() => setDialog({ type: 'account' })}>{account?.user ? account.user.name : 'Hesap'}</button>
         </header>
         {notice && <p className="error" role="alert">{notice}</p>}
+        {info && <p className="info" role="status">{info}</p>}
         <RealtimePanel hidden={mode !== 'realtime'} message={message} />
         <div className="http" hidden={mode !== 'http'}>
         <TabStrip tabs={tabs} activeId={current.id} onSelect={select} onClose={askClose} onNew={addTab} />
@@ -323,6 +360,16 @@ export function App() {
 
       {dialog?.type === 'env' && <EnvModal state={envs} onClose={() => setDialog(null)}
         onSave={(s) => guard(async () => { setDialog(null); setEnvs(await window.pingo.saveEnvs(s)) })} />}
+      {dialog?.type === 'account' && account && <AccountModal account={account} folder={workspace?.root.split(/[\\/]/).pop() ?? ''}
+        message={message} onChange={setAccount} onSync={() => sync()} onClose={() => setDialog(null)} />}
+      {dialog?.type === 'conflicts' && <ConflictModal conflicts={dialog.items} onResolve={(keep) => resolveConflicts(dialog.items, keep)}
+        onClose={() => setDialog(null)} />}
+      {dialog?.type === 'sync-deletes' && (
+        <Modal title="Dosyalar sunucudan da silinsin mi?" onClose={() => setDialog(null)}>
+          <p>Bu klasörde {dialog.count} dosya artık yok. Devam edersen sunucudan ve diğer cihazlarından da silinecek. Git dalı değiştirdiysen vazgeç.</p>
+          <div className="actions"><button onClick={() => setDialog(null)}>Vazgeç</button><button className="danger" onClick={() => sync(true)}>Sil ve eşitle</button></div>
+        </Modal>
+      )}
       {dialog?.type === 'curl' && (
         <Modal title="cURL içe aktar" onClose={() => setDialog(null)}>
           <textarea autoFocus className="curl" aria-label="cURL komutu" spellCheck={false} value={curl}

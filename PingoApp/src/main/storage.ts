@@ -1,7 +1,8 @@
-import { randomUUID } from 'node:crypto'
+import { createHash, randomUUID } from 'node:crypto'
 import fs from 'node:fs/promises'
 import path from 'node:path'
 import { normalizeRequest, slugify } from '../shared/core'
+import { ENV_PATH, normalizeSynced } from '../shared/sync'
 import type { ApiRequest, Environment, EnvState, HistoryEntry, SavedRequest, Workspace } from '../shared/types'
 
 export interface Cipher { encrypt(s: string): string; decrypt(s: string): string }
@@ -9,7 +10,7 @@ export interface Cipher { encrypt(s: string): string; decrypt(s: string): string
 const HISTORY_LIMIT = 500
 const ENV_FILE = path.join('.pingo', 'environments.json')
 
-async function readJson<T>(file: string, fallback: T): Promise<T> {
+export async function readJson<T>(file: string, fallback: T): Promise<T> {
   let raw: string
   try { raw = await fs.readFile(file, 'utf8') } catch (e: any) {
     if (e.code === 'ENOENT') return fallback
@@ -19,12 +20,17 @@ async function readJson<T>(file: string, fallback: T): Promise<T> {
 }
 
 /** Yarım yazılmış dosya kalmasın diye önce geçici dosyaya yazar. */
-async function writeJson(file: string, data: unknown) {
+export async function writeJson(file: string, data: unknown) {
   await fs.mkdir(path.dirname(file), { recursive: true })
   const tmp = `${file}.${randomUUID()}.tmp`
   await fs.writeFile(tmp, JSON.stringify(data, null, 2) + '\n', { mode: 0o600 })
   await fs.rename(tmp, file)
 }
+
+export const contentHash = (file: string, data: unknown) =>
+  createHash('sha256').update(JSON.stringify(normalizeSynced(file, data))).digest('base64')
+
+export interface SyncFile { data: unknown; hash: string }
 
 export class Storage {
   private queue: Promise<unknown> = Promise.resolve()
@@ -41,10 +47,10 @@ export class Storage {
   private settings() {
     return readJson<{ workspace?: string; activeEnv?: Record<string, string | null> }>(this.data('settings.json'), {})
   }
-  private async root() { return (await this.settings()).workspace ?? this.data('koleksiyonlar') }
+  async root() { return (await this.settings()).workspace ?? this.data('koleksiyonlar') }
 
-  private async resolve(relative: string) {
-    const root = await this.root()
+  private async resolve(relative: string, base?: string) {
+    const root = base ?? await this.root()
     const full = path.resolve(root, relative)
     const rel = path.relative(root, full)
     if (!rel || rel.startsWith('..') || path.isAbsolute(rel) || rel.startsWith('.') || !full.endsWith('.json')) {
@@ -57,8 +63,8 @@ export class Storage {
     return this.locked(async () => writeJson(this.data('settings.json'), { ...(await this.settings()), workspace: dir }))
   }
 
-  async loadWorkspace(): Promise<Workspace> {
-    const root = await this.root()
+  async loadWorkspace(base?: string): Promise<Workspace> {
+    const root = base ?? await this.root()
     const requests: SavedRequest[] = []
     const errors: string[] = []
     const scan = async (folder: string) => {
@@ -170,6 +176,39 @@ export class Storage {
       else if (v.hasSecret) vars[v.key] = this.cipher.decrypt(secrets[this.secretKey(root, env!.id, v.id)])
     }
     return vars
+  }
+
+  async ensureRoot(root: string) { await fs.mkdir(root, { recursive: true }) }
+
+  /** Eşitlenecek dosyalar; yollar her sistemde / ile yazılır. */
+  async syncFiles(root: string): Promise<Map<string, SyncFile>> {
+    // Klasör yoksa (çıkarılmış disk gibi) her şey silinmiş sanılmasın.
+    if (!(await fs.stat(root).then((s) => s.isDirectory(), () => false))) throw new Error('Koleksiyon klasörü bulunamadı.')
+    const files = new Map<string, SyncFile>()
+    const add = (file: string, raw: unknown) => files.set(file, { data: normalizeSynced(file, raw), hash: contentHash(file, raw) })
+    for (const r of (await this.loadWorkspace(root)).requests) add(r.path.split(path.sep).join('/'), r.request)
+    const env = await readJson<unknown>(path.join(root, ENV_FILE), null)
+    if (env) add(ENV_PATH, env)
+    return files
+  }
+
+  /** Diskte gerçekten olmayanlar; bozuk ama duran dosya silinmiş sayılmaz. */
+  async missing(root: string, files: string[]): Promise<string[]> {
+    const gone = await Promise.all(files.map((f) => fs.stat(path.join(root, f)).then(() => false, (e) => e.code === 'ENOENT')))
+    return files.filter((_, i) => gone[i])
+  }
+
+  /** Dosya hâlâ beklenen hâldeyse sunucudakiyle değiştirir; bu sırada düzenlenmişse dokunmaz. */
+  applyRemote(root: string, file: string, data: unknown, expected: string | null): Promise<boolean> {
+    return this.locked(async () => {
+      const full = file === ENV_PATH ? path.join(root, ENV_FILE) : await this.resolve(file, root)
+      const exists = await fs.stat(full).then(() => true, () => false)
+      const current = exists ? await readJson<unknown>(full, null).then((raw) => contentHash(file, raw), () => 'okunamadı') : null
+      if (current !== expected) return false
+      if (data !== null) await writeJson(full, normalizeSynced(file, data))
+      else if (exists) await this.trash(full)
+      return true
+    })
   }
 
   /** Kullanıcının dosya penceresinden seçtiği yollar. */

@@ -90,6 +90,23 @@ export interface RealtimeEvent {
   time: number
 }
 
+export interface AccountState {
+  server: string
+  user: { email: string; name: string } | null
+  /** Açık klasörün bağlı olduğu koleksiyon. */
+  link: { name: string; lastSync: number | null } | null
+}
+export interface RemoteWorkspace { id: string; name: string }
+/** null: o tarafta silinmiş. */
+export interface SyncConflict { path: string; local: unknown; remote: unknown }
+export interface SyncResult {
+  pulled: number
+  pushed: number
+  conflicts: SyncConflict[]
+  /** Doluysa hiçbir şey yapılmadı: bu kadar dosyanın sunucudan silinmesi onay bekliyor. */
+  confirmDeletes?: number
+}
+
 export interface PingoApi {
   loadWorkspace(): Promise<Workspace>
   /** Kullanıcının seçtiği dosyanın yolu; yalnızca böyle seçilen dosyalar gönderilebilir. */
@@ -108,6 +125,15 @@ export interface PingoApi {
   realtimeConnect(config: RealtimeConfig): Promise<void>
   realtimeSend(text: string, method: string, ack: boolean): Promise<void>
   realtimeDisconnect(): Promise<void>
+  account(): Promise<AccountState>
+  /** name null ise giriş, değilse kayıt. */
+  signIn(server: string, email: string, password: string, name: string | null): Promise<AccountState>
+  signOut(): Promise<AccountState>
+  remoteWorkspaces(): Promise<RemoteWorkspace[]>
+  linkWorkspace(id: string | null, name: string): Promise<AccountState>
+  unlinkWorkspace(): Promise<AccountState>
+  sync(confirmDeletes: boolean): Promise<SyncResult>
+  resolveConflict(path: string, keep: 'local' | 'remote'): Promise<void>
 }
 
 /** Arayüzün gördüğü köprü: çağrılar + olay aboneliği. */
